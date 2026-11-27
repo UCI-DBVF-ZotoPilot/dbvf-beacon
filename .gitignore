@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+# Analysis caches and clips stay out of git (multi-GB; they live in %TEMP%\beacon-*)
+work/
+*.npy
+*.npz
+*.mp4
+*.avi
+*.mov
+# Rendered PNGs are scratch output, except figures kept under docs/
+*.png
+!docs/**/*.png
+# ESP-IDF build products
+firmware/**/build/
+firmware/**/sdkconfig.old
+firmware/**/managed_components/
+firmware/**/dependencies.lock
