@@ -4,6 +4,23 @@
 The payload carries a small blinking beacon, and a downward camera finds it. This repository
 holds the beacon detector, the beacon's firmware and hardware design, and the project overview.
 
+**The story in brief** (full version, step by step: [docs/journey.md](docs/journey.md)):
+1. A phone app (ProtoCam) was made to record 100 FPS video with exact frame timing, because the
+   flight camera wasn't in hand yet.
+2. In a hand-held daylight clip, a faint red LED blinking once a second, invisible in any single
+   frame, was found at ~37 ft. Removing the camera's sway and testing every pixel for the blink
+   rhythm found it, and it ranked #1 in the frame. Night clips confirmed it (7 of 7, no false
+   alarms).
+3. Along the way we learned that video compression hides faint blinks and that a colour filter
+   matters more than the LED's colour.
+4. Simulation studies (`dbvf-studies`) then chose the beacon:
+   - 660 nm red LEDs with a blink code;
+   - an unfiltered camera, with glints rejected by checking the code;
+   - passive tape or a CAD tag as options for an unpowered payload.
+5. A compact 50 x 50 mm beacon board and its ESP32 firmware followed. The board is designed and
+   simulated, not built.
+6. Next: a real retroreflective-tape sample test.
+
 - New to the project? Read [docs/overview.md](docs/overview.md) (system, repos, decisions,
   glossary), then [docs/journey.md](docs/journey.md) (how we got here, step by step).
 - Dated results, measured vs modelled: [docs/findings/FINDINGS.md](docs/findings/FINDINGS.md).
