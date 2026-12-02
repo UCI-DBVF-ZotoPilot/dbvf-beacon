@@ -1,7 +1,7 @@
 // Mock beacon v3: multi-LED coded beacon on the ESP32 RMT peripheral, with BLE control.
 // (v1 vTaskDelay: ../legacy/v1_vtaskdelay.c; v2 LEDC single LED: ../legacy/v2_ledc.c; not built)
 //
-// Hardware (prototype, see dbvf_beacon_detect/docs/BEACON_TEMPLATE.md):
+// Hardware (prototype, see device/hardware/BEACON_TEMPLATE.md):
 //   LED k (k = 0..4, outer ring A-E): GPIO 25, 26, 27, 32, 33, each through its own
 //   resistor (~340 ohm) to its LED; LED 5 = inner-cluster group on GPIO 13 (drive several
 //   LEDs from it only through a transistor/MOSFET). Unused LEDs can stay unconnected.
@@ -122,7 +122,7 @@ static int build_chips(int led, int mode, uint8_t *chips, float *chip_rate) {
         int k = (mode == M_GOLD) ? S.pad : led + 2;
         mseq(6, t6a, 2, a);
         mseq(6, t6b, 2, b);
-        // same definition as dbvf_beacon_detect/pipeline/codes.py gold(): a XOR roll(b, k-2),
+        // same definition as detector/pipeline/codes.py gold(): a XOR roll(b, k-2),
         // where roll(b, s)[i] = b[(i - s) mod 63]
         for (int i = 0; i < 63; i++)
             chips[i] = (k == 0) ? a[i] : (k == 1) ? b[i] : (a[i] ^ b[((i - (k - 2)) % 63 + 63) % 63]);

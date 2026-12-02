@@ -1,75 +1,82 @@
 # Project overview: payload localization from a drone camera
 
-Summary: a drone (ArduPilot, with IMU and RTK GPS in its EKF) must position itself over a payload
-and latch onto it: ±2-5 cm lateral and ±2° yaw. A downward camera finds a beacon on the payload,
-and the computed target goes to ArduPilot as MAVLink `LANDING_TARGET`. This page shows the system,
-the repositories, the key decisions and the words you will meet. The story of how we got here is in
-[journey.md](journey.md).
-
-## The system
+A drone (ArduPilot, IMU + RTK GPS) must latch onto a payload: ±2-5 cm lateral, ±2° yaw. A
+downward camera finds a beacon on the payload, and the target goes to ArduPilot as MAVLink
+`LANDING_TARGET`. Links marked **↗** open another repo. *Measured* = real recordings or hardware;
+*modelled* = simulation or datasheets.
 
 ```mermaid
 flowchart LR
-  B["Beacon on the payload<br/>5 blinking red LEDs (660 nm)<br/>or retro tape lit by the drone"] --> C
-  C["Camera<br/>Arducam B0332, OV9281<br/>mono, global shutter, no filter<br/>1280x800 MJPEG @ 100 FPS, 70° HFOV"] --> D
-  D["Detector<br/>register frames, lock-in on the blink code,<br/>K = 3 code gating"] --> P
-  P["Pose<br/>far: bearing x rangefinder height<br/>near: 5-point PnP (yaw)"] --> M
-  M["MAVLink LANDING_TARGET<br/>(Jetson Orin Nano)"] --> A["ArduPilot<br/>precision landing / latch"]
+  B["Beacon<br/>5 blinking 660 nm LEDs<br/>(or retro tape lit by the drone)"] --> C
+  C["Camera<br/>OV9281: mono, global shutter, no filter<br/>1280x800 MJPEG @ 100 FPS"] --> D
+  D["Detector<br/>register, lock-in, K = 3 code gating"] --> P
+  P["Pose<br/>far: bearing x height<br/>near: PnP (yaw)"] --> M
+  M["MAVLink LANDING_TARGET<br/>(Jetson Orin Nano)"] --> A["ArduPilot"]
 ```
-
-Until the OV9281 is in hand, an Android phone running **ProtoCam** records 100 FPS test footage
-with exact frame timing. Today the detector runs offline on a PC; the Jetson is the target.
-
-| Stage | Status |
-|---|---|
-| 100 FPS capture with exact timing | **Measured** on the phone (ProtoCam) |
-| Detecting a faint blinking LED in real video | **Measured**: daylight ~37 ft, 7 night clips |
-| Choosing the marker; accuracy and robustness | **Modelled** (physically based simulation) |
-| Compact 50 x 50 mm beacon PCB | **Modelled** (designed, not built) |
-| Beacon firmware | **Built**; codes verified offline against the detector |
-| OV9281 camera, Jetson, MAVLink link | **Not started** |
 
 ## Repositories
 
-| Repo | Purpose | Main contents |
+| Repo | Concern | Go to |
 |---|---|---|
-| **[dbvf-beacon](https://github.com/UCI-DBVF-ZotoPilot/dbvf-beacon)** (this one) | Beacon detector, firmware, hardware, project docs | `pipeline/`, `models/`, `experiments/`, `firmware/esp32_beacon/`, `docs/` |
-| **[protocam](https://github.com/UCI-DBVF-ZotoPilot/protocam)** | Android 100 FPS recorder, stand-in for the drone camera | lab/play flavours, encoder and ISP controls, RAW10, take sidecars, ADB tools |
-| **[dbvf-studies](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies)** | Simulation studies and research | marker comparison (LEDs, tags, tape, CAD tag, markerless), LED optics bench, pose research report |
+| **dbvf-beacon** (this one) | the beacon link: [detector/](../detector/) (CV) and [device/](../device/) (firmware + PCB) | [README](../README.md) |
+| **protocam** | camera stand-in: Android app recording 100 FPS with exact timing | [↗ protocam](https://github.com/UCI-DBVF-ZotoPilot/protocam) |
+| **dbvf-studies** | simulation studies that chose the beacon; pose research | [↗ dbvf-studies](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies) |
 
-Data (clips, caches) never goes in git; see the README's *Data* table.
+## How we got here (2026-11-16 to 11-27)
 
-## Key decisions and why
+1. **100 FPS on a phone (measured).** No flight camera yet, so ProtoCam records 100 FPS with
+   exact sensor timestamps. A late frame would look like a blink.
+   [↗ protocam: how 100 FPS was attained](https://github.com/UCI-DBVF-ZotoPilot/protocam#how-100-fps-was-attained-extraneous-but-extremely-interesting-so-i-figured-id-put-this-in)
+2. **First LED clip, timing checked (measured).** A 1 Hz LED far across a field, filmed hand-held:
+   747 frames, every gap 10.000 ms. [FINDINGS 11-18](findings/FINDINGS.md#2026-11-18-first-detection-red-led-swayed-phone-daylight)
+3. **Removing the sway, then testing every pixel (measured).** A homography maps each frame onto
+   the middle frame (valid when the camera only rotates or the scene is flat). DIS optical flow
+   then corrects what that misses. Each pixel is then tested for the blink rhythm (lock-in).
+   [detector: how it works](../detector/README.md#how-it-works)
+4. **Keyframe confound, GPU detector (measured).** The phone's encoder put a keyframe every
+   100 frames, the same as the blink rate. We modelled it out, added decoy rates and moved the
+   search to the GPU. [FINDINGS 11-18](findings/FINDINGS.md#2026-11-18-first-detection-red-led-swayed-phone-daylight)
+5. **Found at ~37 ft (measured, confirmed by the user).** A 2x2 px change invisible in any frame
+   ranked #1 in the frame. Later, 7 of 7 night clips were found with 0 false alarms.
+   [FINDINGS: night](findings/FINDINGS.md#2026-11-18-night-recordings-nine-clips-one-scene-stream_detectpy-on-full-61-s-clips)
+6. **Compression hides blinks (measured on re-encoded footage).** Bitrate matters and colour is
+   lost, so detect on brightness. [FINDINGS: encoder sweep](findings/FINDINGS.md#2026-11-18-offline-encoder-sweep-experimentsencoder_sweeppy)
+7. **A filter beats LED colour (modelled).** Unfiltered, 74% of the camera's grass signal is
+   near-infrared. [FINDINGS: link budget](findings/FINDINGS.md#2026-11-18-daylight-link-budget-ir-vs-visible-experimentslink_budgetpy)
+8. **Marker choice (modelled).** LEDs beat printed tags. To keep the camera unfiltered we chose
+   660 nm LEDs and code gating. [↗ dbvf-studies: marker report §11](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#11-update-2026-11-19-unfiltered-camera)
+9. **Passive options and yaw (modelled).** Retro tape works at 1-12 m with a light on the drone; a
+   tag in the payload's CAD gives yaw. [↗ dbvf-studies: marker report §12](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#12-update-2026-11-19-2-passive-payloads),
+   [↗ dbvf-studies: pose research](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/pose_research_report.md)
+10. **Compact PCB and firmware (modelled; firmware built).** A 50 x 50 mm board design and ESP32
+    firmware v1 → v3. [device/](../device/README.md)
+11. **Next: a real retroreflective-tape sample test.**
+
+## Key decisions
 
 | Decision | Why | Evidence |
 |---|---|---|
-| **Keep the camera unfiltered** | The camera stays usable for tags and general vision. A filter does not remove sun glints (they are sunlight too), so glints must be rejected by the code anyway. Cost: the LEDs need ~4-8x more current in full sun, so a 660 nm filter stays the fallback. | [marker report §11](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#11-update-2026-11-19-unfiltered-camera); [PCB v0.3 power table](hardware/BEACON_PCB_v0.3.md#2-led-colour-and-camera-filter-660-nm-with-a-660-nm-bandpass-on-the-camera) (modelled) |
-| **660 nm deep-red LEDs** | Unfiltered, 630, 660 and 850 nm perform the same (only the sensor's sensitivity differs; 850 needs 1.6x the power). 660 keeps the option of a 660 nm bandpass later, which gives 7-29x contrast. | [marker report §11](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#11-update-2026-11-19-unfiltered-camera) (modelled; OV9281 visible QE is ASSUMED) |
-| **K = 3 code gating** | The beacon only switches after 2, 4, 6 or 8 frames and always alternates. A random glint matches one step about 1 time in 3, so three correct steps in a row (≤ 1/27) are required. K = 3 holds 0.97-1.00 detection with 0 wrong IDs among hundreds of glints; K = 2 drops to ~0.47. | [marker report §11](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#11-update-2026-11-19-unfiltered-camera) (modelled) |
-| **Lateral = bearing x rangefinder height** | At altitude the beacon is a few pixels wide, so full PnP is weak. The direction to the beacon's centroid times the measured height is precise (vision p95 0.24 cm at 9.1 m). PnP takes over for yaw below ~3 m. | marker report [§4](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#4-results), [§5](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#5-why-lateral-accuracy-is-a-system-problem-not-a-marker-problem), [§6](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#6-system-error-budget); [descent study](findings/FINDINGS.md#2026-11-19-beacon-pcb-v03-localization-proof-led-colour-radio-chip-battery-experimentsdescent_studypy-experimentspower_budgetpy) (modelled) |
-| **Accuracy is limited by the system, not the vision** | EKF attitude error (~0.2°) and the camera mount dominate: about 8 cm (2σ) at 9.1 m, reaching ±2 cm only below ~2.3 m. The marker is 10-100x more precise than that, so calibration matters more than marker choice. | marker report [§5](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#5-why-lateral-accuracy-is-a-system-problem-not-a-marker-problem), [§6](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#6-system-error-budget) (modelled budget) |
-| **Tag in the payload's CAD for passive yaw** | A flat two-tone tag36h11 in the payload's end face gives ~1° yaw with 0 wrong IDs, to ~9 m for a 30 cm face. A plain upright cylinder has no yaw information, and tags wrapped on curves are unreliable. | [marker report §12](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#12-update-2026-11-19-2-passive-payloads); [pose research report](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/pose_research_report.md) (modelled) |
+| Unfiltered camera | It stays usable for tags. A filter doesn't stop sun glints, so the code must reject them anyway. Cost: ~4-8x LED current in sun | [↗ dbvf-studies: §11](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#11-update-2026-11-19-unfiltered-camera); [PCB power table](../device/hardware/BEACON_PCB_v0.3.md#2-led-colour-and-camera-filter-660-nm-with-a-660-nm-bandpass-on-the-camera) |
+| 660 nm LEDs | Colour barely matters unfiltered; 660 keeps a matching filter as a later option (7-29x contrast) | [↗ dbvf-studies: §11](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#11-update-2026-11-19-unfiltered-camera) |
+| K = 3 code gating | A glint matches one blink step 1 time in 3, so require 3 in a row: 0.97-1.00 detection, 0 wrong IDs | [↗ dbvf-studies: §11](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#11-update-2026-11-19-unfiltered-camera) |
+| Lateral = bearing x height | At altitude the beacon is a few pixels, too small for PnP. Direction x rangefinder height is precise. PnP takes over below ~3 m | [↗ dbvf-studies: §5](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#5-why-lateral-accuracy-is-a-system-problem-not-a-marker-problem) |
+| The system limits accuracy | Drone tilt error and the camera mount give ~8 cm at 9 m (±2 cm only below ~2.3 m). Calibrate before improving the marker | [↗ dbvf-studies: §6](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#6-system-error-budget) |
+| Tag in the CAD for passive yaw | A flat tag in the payload's end face gives ~1° yaw; a plain cylinder gives none | [↗ dbvf-studies: §12](https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies/blob/main/docs/marker_compare_report.md#12-update-2026-11-19-2-passive-payloads) |
 
 ## Glossary
 
 | Term | Meaning |
 |---|---|
-| **Global shutter** | Every pixel is exposed at the same instant, so a moving drone gives no "rolling" shear. The OV9281 has one; phones usually don't. |
-| **MJPEG** | Video where each frame is compressed on its own as a JPEG. No keyframes, but still lossy for tiny dots. |
-| **GOP / keyframe** | In H.264, a *keyframe* is a full picture; the frames between (the *group of pictures*) store only changes. Keyframe size pulses can mimic a blink. |
-| **Registration** | Warping each frame onto a reference so that a fixed point on the ground keeps one pixel position, cancelling camera sway. |
-| **Homography** | A 3x3 matrix mapping one image of a flat scene to another; the main tool for registration. |
-| **Lock-in detection** | Correlating each pixel's brightness with the known blink pattern: signal on the beat adds up, noise averages away (like a lock-in amplifier). |
-| **Matched filter** | The optimal detector for a known signal shape in noise; here, the blink waveform per pixel. |
-| **Decoy frequencies** | Blink rates where no beacon is; their scores show how high noise alone reaches, giving an honest false-alarm level. |
-| **Code gating (K)** | Accepting a candidate only after K consecutive on/off switches match the beacon's code timing. |
-| **Bearing** | The direction from the camera to the target, from its pixel position and the lens calibration. |
-| **PnP** (Perspective-n-Point) | Solving the camera's position and rotation from n known 3-D points and their pixels. |
-| **IPPE** | A fast, exact PnP solution for points on a plane (used for flat tags and the flat LEDs). |
-| **AprilTag (tag36h11)** | A printed black-and-white square code with error checking; gives ID and pose. |
-| **Retroreflection** | Tape that sends light straight back towards its source (road signs), so a light on the drone makes it glow for the drone's camera only. |
-| **R_A** | Retroreflective coefficient: how much light the tape returns per unit of light falling on it (cd per lux per m²). |
-| **Observation angle** | Angle between the light source and the camera as seen from the tape; retro return falls off fast as it grows. |
-| **Link budget** | Accounting of how much beacon signal reaches a pixel compared with the sunlit ground around it. |
-| **DN** | Digital number: one step of the sensor's brightness output. |
-| **Measured / modelled** | Measured = from real recordings or hardware. Modelled = from simulation, datasheets or assumptions. Every doc keeps them apart. |
+| Global shutter | All pixels exposed at once, so no motion shear (the OV9281 has one) |
+| MJPEG / GOP, keyframe | Per-frame JPEG video / H.264's full frame plus change-only frames; keyframe pulses can mimic a blink |
+| Registration, homography | Aligning frames so the ground stays still; a 3x3 map between views of a flat scene |
+| Lock-in, matched filter | Correlating each pixel with the known blink so signal adds up and noise averages out |
+| Decoy rates | Rates where no beacon is; they show how high noise alone scores |
+| Code gating (K) | Trust a spot only after K blink steps in a row match the code |
+| Bearing, PnP, IPPE | Direction to the target; pose from known 3-D points; the exact PnP for flat targets |
+| AprilTag (tag36h11) | Printed square code giving ID and pose |
+| Retroreflection, R_A, observation angle | Tape returning light to its source; how much it returns; source-to-camera angle, which must stay small |
+| DN | One step of the sensor's brightness output |
+
+Deeper reading: [LEARNING.md](LEARNING.md) (first principles) and [RESOURCES.md](RESOURCES.md)
+(every paper and tool used).

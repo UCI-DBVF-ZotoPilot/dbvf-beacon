@@ -347,7 +347,7 @@ position and orientation relative to them can be solved exactly. This is the
 and Bartoli 2014; SQPnP: Terzakis and Lourakis 2020; all in OpenCV `solvePnP`).
 
 What matters is conditioning, how strongly small pixel errors move the answer. A Monte
-Carlo study (`experiments/pnp_study.py`) found:
+Carlo study (`detector/experiments/pnp_study.py`) found:
 - for a **flat** layout, pose is good only while spacing / height >~ 0.07 (20 cm up to ~3 m);
   beyond that, two nearly equally good solutions exist and the estimate jumps between them;
 - **raising one LED off the plane** (about 0.4 x the spacing) fixes it: a 20 cm layout gives
@@ -387,7 +387,7 @@ is how visual-inertial systems and precision-landing stacks avoid the tilt/shift
 Its error then scales with height times the IMU's attitude error, so it shrinks to
 millimetres as the drone descends.
 
-The descent study (`experiments/descent_study.py`) adds two more lessons:
+The descent study (`detector/experiments/descent_study.py`) adds two more lessons:
 - **Identity by geometry works** if the layout is asymmetric. Try every assignment of
   detected dots to LEDs and keep the one with the smallest reprojection error. With five
   dots that is 120 tries, which is trivial for a computer.

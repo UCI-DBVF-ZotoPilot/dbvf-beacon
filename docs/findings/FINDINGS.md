@@ -1,9 +1,11 @@
 # Findings
 
 Dated lab log, newest at the bottom. Each entry separates what was measured from what was
-modelled. Paths are as they were on the day: since 2026-11-27 the firmware that entries call
-`../dbvf_mock_active_ir_beacon` lives in `firmware/esp32_beacon/` (v1 and v2 in `legacy/`), and the
-beacon template, PCB and BOM documents are in `docs/hardware/`.
+modelled. Paths are as they were on the day. Since 2026-12-01:
+- `pipeline/`, `models/` and `experiments/` live under `detector/`;
+- the firmware (called `../dbvf_mock_active_ir_beacon` in older entries) is in
+  `device/firmware/esp32_beacon/`;
+- the beacon template, PCB and BOM documents are in `device/hardware/`.
 
 ## 2026-11-18: first detection, red LED, swayed phone, daylight
 

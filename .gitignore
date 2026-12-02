@@ -13,7 +13,7 @@ work/
 *.png
 !docs/**/*.png
 # ESP-IDF build products
-firmware/**/build/
-firmware/**/sdkconfig.old
-firmware/**/managed_components/
-firmware/**/dependencies.lock
+device/firmware/**/build/
+device/firmware/**/sdkconfig.old
+device/firmware/**/managed_components/
+device/firmware/**/dependencies.lock

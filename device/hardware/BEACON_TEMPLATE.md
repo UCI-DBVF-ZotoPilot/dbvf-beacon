@@ -2,7 +2,7 @@
 
 A working design for the landing-pad beacon: geometry, codes, electronics and the drone's
 staged handoff. Every choice cites the measurement or model behind it (`FINDINGS.md`
-2026-11-19 entries; models in `experiments/pnp_study.py`, `experiments/code_study.py`).
+2026-11-19 entries; models in `detector/experiments/pnp_study.py`, `detector/experiments/code_study.py`).
 Numbers marked *modelled* come from simulation and still need a bench or field test.
 
 ## 1. Requirements, from the evidence so far
@@ -127,8 +127,8 @@ far); dot merging during motion blur; the drone's vibration spectrum.
 
 # Template v0.2: compact single-PCB beacon (2026-11-19, recommended)
 
-> **v0.3 (2026-11-19, revised after verification):** `docs/hardware/BEACON_PCB_v0.3.md` and
-> `docs/hardware/BOM_v0.3.md` cover:
+> **v0.3 (2026-11-19, revised after verification):** `device/hardware/BEACON_PCB_v0.3.md` and
+> `device/hardware/BOM_v0.3.md` cover:
 > - the LED: 660 nm hyper red, with a 660 nm bandpass filter on the camera;
 > - the radio chip: XIAO nRF54L15;
 > - the battery: a protected 350 mAh LiPo;
@@ -179,7 +179,7 @@ quadrant and quadrilateral area >= 1200 mm^2 (pose conditioning); E on a 15 mm p
 Objective: the six top-view distances between the flat LEDs A-D as different as possible
 (the raised LED's apparent position shifts with tilt, ~2.6 mm per 10 deg on a 15 mm post, so
 it is identified as "the fifth LED", or by a distinct code, not by distance).
-File: `docs/hardware/beacon_layout_v0.2.json`.
+File: `device/hardware/beacon_layout_v0.2.json`.
 
 | LED | x (mm) | y (mm) | z (mm) | distance from far emitter |
 | --- | --- | --- | --- | --- |

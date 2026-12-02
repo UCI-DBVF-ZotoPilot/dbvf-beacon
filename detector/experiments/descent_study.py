@@ -1,6 +1,6 @@
 """Full-descent localization study for the compact single-PCB beacon (template v0.2.1).
 
-Question: with the exact 50 x 50 mm layout (docs/hardware/beacon_layout_v0.2.json), can the drone
+Question: with the exact 50 x 50 mm layout (device/hardware/beacon_layout_v0.2.json), can the drone
 localize itself relative to the beacon all the way from 9 m to touchdown, once the
 idealizations of pnp_study.py are removed?
 
@@ -25,6 +25,7 @@ Everything here is MODELLED. Error sizes are stated assumptions (printed), not m
 usage: descent_study.py [--trials 300] [--scenario nominal|pessimistic] [--out FILE]
 """
 import argparse
+from pathlib import Path
 import itertools
 import json
 
@@ -34,7 +35,9 @@ import numpy as np
 ap = argparse.ArgumentParser()
 ap.add_argument("--trials", type=int, default=300)
 ap.add_argument("--scenario", default="nominal", choices=["nominal", "pessimistic"])
-ap.add_argument("--layout-file", default="docs/hardware/beacon_layout_v0.2.json")
+# the LED layout lives with the beacon hardware design (device/hardware/)
+LAYOUT = Path(__file__).resolve().parents[2] / "device" / "hardware" / "beacon_layout_v0.2.json"
+ap.add_argument("--layout-file", default=str(LAYOUT))
 ap.add_argument("--heights", default="9,7,5,4,3,2.5,2,1.5,1,0.7,0.5,0.3,0.2,0.15")
 ap.add_argument("--calibrated", action="store_true", help="LED positions measured after assembly (photo/caliper)")
 ap.add_argument("--use-f", action="store_true", help="also use the far emitter (known identity, time slot) as a 6th pose point")

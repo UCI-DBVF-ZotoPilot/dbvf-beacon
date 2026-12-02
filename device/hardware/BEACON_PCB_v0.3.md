@@ -1,12 +1,12 @@
 # Beacon PCB v0.3: decisions to take into KiCad (2026-11-19, revised after verification)
 
 This is the validation pack for a self-designed, battery-powered, single-PCB beacon. It fixes
-the geometry (template v0.2.1, `docs/hardware/beacon_layout_v0.2.json`) and chooses the LED, radio
+the geometry (template v0.2.1, `device/hardware/beacon_layout_v0.2.json`) and chooses the LED, radio
 chip, battery and camera filter from the evidence.
 
 **Everything is modelled; nothing has been built or measured.** Scripts:
-`experiments/descent_study.py`, `experiments/power_budget.py`. Parts list:
-`docs/hardware/BOM_v0.3.md`.
+`detector/experiments/descent_study.py`, `detector/experiments/power_budget.py`. Parts list:
+`device/hardware/BOM_v0.3.md`.
 
 **Revision note.** Four verification agents checked the first version. The changes:
 - The five LEDs do *not* add up fully at 9 m: they are 2-5.5 px apart.

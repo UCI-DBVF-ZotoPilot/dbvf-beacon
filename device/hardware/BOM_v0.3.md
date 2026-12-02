@@ -2,7 +2,7 @@
 
 Prices were checked by research agents on 2026-11-19 and will drift. **Nothing has been
 bought.** Lines marked (verify) were not fully confirmed. Order quantities include spares
-for a first build by a beginner. Design rationale: `docs/hardware/BEACON_PCB_v0.3.md`.
+for a first build by a beginner. Design rationale: `device/hardware/BEACON_PCB_v0.3.md`.
 
 ## A. Beacon board (one board, with spares)
 

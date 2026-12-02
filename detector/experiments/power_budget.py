@@ -15,6 +15,7 @@ Chain (all MODELLED; datasheet typicals, +/-30% LEDs, spectra +/-2x as in link_b
 usage: power_budget.py [--target-c 1.0] [--offset-m 9] [--standby-h 24] [--lit-min 30]
 """
 import argparse
+from pathlib import Path
 
 import numpy as np
 
@@ -23,7 +24,9 @@ ap.add_argument("--height-m", type=float, default=9.144)
 ap.add_argument("--offset-m", type=float, default=6.4,
                 help="lateral offset; a nadir 70x47 deg camera at 9.14 m sees at most 6.4 m across the width, 7.5 m at the corners")
 ap.add_argument("--psf-sigma", type=float, default=0.8, help="optical blur, Gaussian sigma in pixels (descent_study uses 0.8)")
-ap.add_argument("--layout-file", default="docs/hardware/beacon_layout_v0.2.json")
+# the LED layout lives with the beacon hardware design (device/hardware/)
+LAYOUT = Path(__file__).resolve().parents[2] / "device" / "hardware" / "beacon_layout_v0.2.json"
+ap.add_argument("--layout-file", default=str(LAYOUT))
 ap.add_argument("--pool", action="store_true",
                 help="detector pools the demodulated signal over the cluster footprint (spatial matched filter) "
                      "instead of using the single brightest pixel; assumes pixel-independent noise")

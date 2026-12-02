@@ -139,7 +139,7 @@ Working principles applied throughout:
 | ESP-IDF v6.1 RMT TX driver (`driver/rmt_tx.h`, loop mode, carrier) and NimBLE examples (`examples/bluetooth/ble_get_started/nimble/NimBLE_GATT_Server`) | Firmware v3: hardware-timed multi-LED codes, per-LED dimming, BLE control |
 | Nordic nRF Connect (mobile app) | Generic BLE client to send beacon commands |
 
-## 8b. Beacon PCB v0.3 parts research (2026-11-19, web search; see docs/hardware/BEACON_PCB_v0.3.md)
+## 8b. Beacon PCB v0.3 parts research (2026-11-19, web search; see device/hardware/BEACON_PCB_v0.3.md)
 
 | Resource | Used for |
 | --- | --- |
