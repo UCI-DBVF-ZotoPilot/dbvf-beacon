@@ -6,7 +6,7 @@ firmware. Each step below is one or two plain sentences, with a link to the deta
 means it came from real recordings; **modelled** means simulation or datasheets.
 
 Links of the form `protocam:` and `dbvf-studies:` point into the sister repositories
-(https://github.com/TEAM_ORG/protocam and https://github.com/TEAM_ORG/dbvf-studies).
+(https://github.com/UCI-DBVF-ZotoPilot/protocam and https://github.com/UCI-DBVF-ZotoPilot/dbvf-studies).
 
 ### 1. Exact 100 FPS capture on the phone (measured)
 The flight camera wasn't in hand yet, so we made the phone record 100 frames per second with a true
