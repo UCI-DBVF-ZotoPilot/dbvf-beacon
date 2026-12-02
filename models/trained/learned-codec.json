@@ -43,7 +43,7 @@
  ],
  "n": 27920,
  "n_pos": 1885,
- "clip": "%USERPROFILE%\\AppData\\Local\\Temp\\beacon-work",
+ "clip": "%TEMP%\\beacon-work",
  "excluded": "(562,320) r=60",
  "cv": {
   "auc_all": 0.9619372717505867,
