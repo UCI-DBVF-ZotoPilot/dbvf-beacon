@@ -1,32 +1,41 @@
 # dbvf-beacon: find and localize a payload beacon from a drone camera
 
-**Start here.** A drone has to hover over a payload and latch onto it (±2-5 cm lateral, ±2° yaw).
-The payload carries a small blinking beacon, and a downward camera finds it. This repository
-holds the beacon detector, the beacon's firmware and hardware design, and the project overview.
+# Explanation
+The drone has to hover over a payload and latch onto it (+/- 2 to 5 cm lateral, +/- 2 degrees yaw).
+This repository is for the active beacon that is mounted on the payload and detected from a downward
+facing camera on the drone, holding the current firmware and hardware design, and the project overview.
 
-**The story in brief** (full version, step by step: [docs/journey.md](docs/journey.md)):
-1. A phone app (ProtoCam) was made to record 100 FPS video with exact frame timing, because the
-   flight camera wasn't in hand yet.
-2. In a hand-held daylight clip, a faint red LED blinking once a second, invisible in any single
-   frame, was found at ~37 ft. Removing the camera's sway and testing every pixel for the blink
-   rhythm found it, and it ranked #1 in the frame. Night clips confirmed it (7 of 7, no false
-   alarms).
-3. Along the way we learned that video compression hides faint blinks and that a colour filter
+# What was done so far (full version: [docs/journey.md](docs/journey.md)):
+1. ProtoCam was made to record 100 FPS video with configurable frame timing, resolution, and 
+   most importantly to simulate camera output from the OV9281 based ArduCam we're getting
+2. The beacon, a faint red LED blinking once a second, invisible in any single frame, was found at ~37 ft. 
+   Removing the camera's sway and testing every pixel for the blink rhythm found it, and it ranked #1 in 
+   the frame. Clips were taken also at night and that got a 7/7 accuracy, though of course, night is easier.
+   To compensate for that, the PWM duty cycle was reduced significantly.
+3. It is important to note that sway correction was an entire process on its own with its own pipeline that
+   that looks roughly like this: 
+   original data -> map pixels using a homography to point to fixed reference point against the 
+   middle frame of the entire clip IF camera only rotates or scene is flat (this process involves
+   substeps that ensure that each frame is mapped best) -> calculate displacement for pixels where
+   scene flatness couldn't be guaranteed using DIS optical flow, and use that to further localize each
+   pixel where it belongs
+4. Along the way we learned that video compression hides faint blinks and that a colour filter
    matters more than the LED's colour.
-4. Simulation studies (`dbvf-studies`) then chose the beacon:
+5. Simulation studies (`dbvf-studies`) then chose the beacon:
    - 660 nm red LEDs with a blink code;
    - an unfiltered camera, with glints rejected by checking the code;
    - passive tape or a CAD tag as options for an unpowered payload.
-5. A compact 50 x 50 mm beacon board and its ESP32 firmware followed. The board is designed and
+6. A compact 50 x 50 mm beacon board and its ESP32 firmware followed. The board is designed and
    simulated, not built.
-6. Next: a real retroreflective-tape sample test.
+7. Next: a real retroreflective-tape sample test.
 
 - New to the project? Read [docs/overview.md](docs/overview.md) (system, repos, decisions,
   glossary), then [docs/journey.md](docs/journey.md) (how we got here, step by step).
-- Dated results, measured vs modelled: [docs/findings/FINDINGS.md](docs/findings/FINDINGS.md).
+- Dated results, measured and modelled: [docs/findings/FINDINGS.md](docs/findings/FINDINGS.md).
 - Teaching document, from first principles: [docs/LEARNING.md](docs/LEARNING.md).
 
-**Where it fits:** beacon → camera → **detector (here)** → pose → MAVLink `LANDING_TARGET` →
+# Purpose of this 
+beacon -> camera -> **detector (here)** -> pose -> MAVLink `LANDING_TARGET` ->
 ArduPilot. Sister repos: `protocam` (phone recorder, test footage) and `dbvf-studies`
 (simulation studies and research). See the [repo map](docs/overview.md#repositories).
 
