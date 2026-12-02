@@ -5,7 +5,7 @@ the geometry (template v0.2.1, `device/hardware/beacon_layout_v0.2.json`) and ch
 chip, battery and camera filter from the evidence.
 
 **Everything is modelled; nothing has been built or measured.** Scripts:
-`detector/experiments/descent_study.py`, `detector/experiments/power_budget.py`. Parts list:
+`detector/studies/descent_study.py`, `detector/studies/power_budget.py`. Parts list:
 `device/hardware/BOM_v0.3.md`.
 
 **Revision note.** Four verification agents checked the first version. The changes:

@@ -17,3 +17,5 @@ device/firmware/**/build/
 device/firmware/**/sdkconfig.old
 device/firmware/**/managed_components/
 device/firmware/**/dependencies.lock
+*.egg-info/
+.pytest_cache/

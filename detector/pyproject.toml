@@ -1,0 +1,22 @@
+[project]
+name = "dbvf-beacon-detector"
+version = "0.2.0"
+description = "Find a blinking beacon LED in video from a moving camera (epoch folding on registered video)"
+requires-python = ">=3.11"
+dependencies = ["numpy", "scipy", "opencv-python", "av"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+beacon-detect = "beacon.detect:main"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["beacon"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

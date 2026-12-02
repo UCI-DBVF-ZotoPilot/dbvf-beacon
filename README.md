@@ -6,7 +6,7 @@ of that link, kept apart:
 
 | Folder | What it is | Language / tools |
 |---|---|---|
-| [detector/](detector/) | Computer vision: finds the blinking beacon in video | Python, PyTorch (GPU), OpenCV |
+| [detector/](detector/) | Computer vision: finds the blinking beacon in video | Python, NumPy, OpenCV, PyAV |
 | [device/](device/) | The beacon itself: ESP32 firmware and the PCB design | C, ESP-IDF; KiCad (planned) |
 | [docs/](docs/) | Project overview, dated lab log, teaching notes | Markdown |
 

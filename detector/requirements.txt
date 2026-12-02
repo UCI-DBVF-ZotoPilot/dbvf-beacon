@@ -1,8 +1,0 @@
-numpy
-scipy
-opencv-python
-av
-matplotlib
-# GPU build of torch (RTX 50-series needs a CUDA 12.8+ wheel). Install separately:
-#   python -m pip install torch --index-url https://download.pytorch.org/whl/cu130
-torch

@@ -1,8 +1,10 @@
 # Findings
 
 Dated lab log, newest at the bottom. Each entry separates what was measured from what was
-modelled. Paths are as they were on the day. Since 2026-12-01:
-- `pipeline/`, `models/` and `experiments/` live under `detector/`;
+modelled. Paths and script names are as they were on the day. Since 2026-12-01:
+- the detector is the `detector/beacon` package; the old `pipeline/`, `models/` and
+  `experiments/` scripts named below are in git history (the five cited studies moved to
+  `detector/studies/`);
 - the firmware (called `../dbvf_mock_active_ir_beacon` in older entries) is in
   `device/firmware/esp32_beacon/`;
 - the beacon template, PCB and BOM documents are in `device/hardware/`.
@@ -1180,3 +1182,27 @@ Seeed's tables; some ESP32 radio figures not verified):
   channel carries the shared code and LEDC gives per-LED dimming.
 - **Without the camera filter** (~60 mA per LED) the lit time falls to ~1.5 h, so the
   660 nm camera bandpass is now required, not optional.
+
+## 2026-12-01: simpler detector and firmware (detector/beacon, device/firmware)
+
+**What changed:**
+- **Detector rewritten on standard pieces:** NumPy, OpenCV, PyAV; no PyTorch or GPU.
+  - One method, epoch folding plus a matched filter, replaces `stream_detect.py`, `fold_detect.py`
+    and the model zoo.
+  - Decoys: rate-scaled waves for square waves; random balanced codes, on the same fold, for codes.
+  - Size: 5,995 lines in 39 files became 1,404 in 16, including tests.
+- **Firmware v3 without Bluetooth:** the image went from 464 KB to 165 KB.
+
+**Checked:**
+- **Studies, measured against the old scripts:** `link_budget`, `power_budget`, `pnp_study` and
+  `descent_study` give byte-identical output with the same seeds.
+- **Detector, modelled, on synthetic swaying clips with 2 DN noise:**
+  - a 6 DN LED is found within 1 px with a positive margin over decoys, for sq1, sq12 and mseq63;
+  - an empty clip gives no margin.
+- **Encoder sweep, modelled, rewritten on synthetic clips.** LED score with a 12 DN LED:
+  lossless 75.5; x264 50 Mbps 69.6; 20 Mbps 56.5; 8 Mbps 39.0; 8 Mbps with GOP 37: 33.9; all-intra
+  50 Mbps 58.1; MJPEG at 30 Mbps 44.7 and at 43.7 Mbps 62.8. Same trends as 2026-11-18: bitrate
+  matters, long GOP beats all-intra at equal bitrate, and MJPEG loses more.
+
+**Not yet re-checked:** the new detector on the real 2026-11-18 clips. That clip is no longer on
+the lab PC, so get it from the team before relying on real-footage numbers again.

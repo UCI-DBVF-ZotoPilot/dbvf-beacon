@@ -9,7 +9,7 @@ downward camera finds a beacon on the payload, and the target goes to ArduPilot 
 flowchart LR
   B["Beacon<br/>5 blinking 660 nm LEDs<br/>(or retro tape lit by the drone)"] --> C
   C["Camera<br/>OV9281: mono, global shutter, no filter<br/>1280x800 MJPEG @ 100 FPS"] --> D
-  D["Detector<br/>register, lock-in, K = 3 code gating"] --> P
+  D["Detector<br/>register, fold, matched filter, decoys"] --> P
   P["Pose<br/>far: bearing x height<br/>near: PnP (yaw)"] --> M
   M["MAVLink LANDING_TARGET<br/>(Jetson Orin Nano)"] --> A["ArduPilot"]
 ```

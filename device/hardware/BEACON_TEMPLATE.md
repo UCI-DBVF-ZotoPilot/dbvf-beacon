@@ -2,7 +2,7 @@
 
 A working design for the landing-pad beacon: geometry, codes, electronics and the drone's
 staged handoff. Every choice cites the measurement or model behind it (`FINDINGS.md`
-2026-11-19 entries; models in `detector/experiments/pnp_study.py`, `detector/experiments/code_study.py`).
+2026-11-19 entries; models in `detector/studies/pnp_study.py`; `code_study.py` is in git history).
 Numbers marked *modelled* come from simulation and still need a bench or field test.
 
 ## 1. Requirements, from the evidence so far

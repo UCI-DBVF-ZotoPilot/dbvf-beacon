@@ -1,45 +1,53 @@
 # detector: find a blinking beacon in shaky video
 
-Offline computer vision on a PC with an NVIDIA GPU. The Jetson Orin Nano is the eventual target.
-Part of [dbvf-beacon](../README.md); the beacon it looks for is in [../device](../device/).
+Python, NumPy, OpenCV and PyAV; runs on a CPU. Part of [dbvf-beacon](../README.md); the beacon it
+looks for is in [../device](../device/).
 
 ## How it works
 
-1. **Register:** warp every frame onto one reference so a ground point stays on one pixel. A
-   homography handles flat scenes or a rotating camera; DIS optical flow fixes what remains.
-2. **High-pass:** subtract a blurred copy so only point-like changes remain.
-3. **Lock-in:** for each pixel, fit the beacon's on/off blink pattern and sum the evidence over
-   every blink.
-4. **Decoys:** run the same test at rates where no beacon is. A hit counts only if it beats all
-   of them.
+1. **Register** ([beacon/register.py](beacon/register.py)): map every frame onto the middle frame so a
+   ground point stays on one pixel. An ORB + MAGSAC homography does most of it; DIS optical flow fixes
+   the rest. Both are applied as one resampling.
+2. **High-pass** ([beacon/fold.py](beacon/fold.py) `high_pass`): subtract a blurred copy so only point-like
+   detail remains, then subtract the frame's mean so frame-wide flicker cancels.
+3. **Fold** (`Folder.add`): add each pixel's brightness into phase bins of the blink period, so noise
+   averages out over many periods.
+4. **Score** (`Folder.score`): correlate the folded profile with the beacon's waveform at every shift
+   (the matched filter). This gives a z-score per pixel.
+5. **Decoys**: score the same data against waveforms no beacon sends. A candidate is credible only if
+   it beats the best decoy ("margin" > 0).
+
+The waveforms ([beacon/codes.py](beacon/codes.py)) are the firmware's modes, by the same names:
+`sq1`, `sq12`, `mseq63`, `manch31`, `gold`.
 
 ## Run
 
 ```powershell
 cd detector
 py -m venv .venv
-.\.venv\Scripts\python -m pip install -r requirements.txt
-.\.venv\Scripts\python -m pip install torch --index-url https://download.pytorch.org/whl/cu130
-$env:BEACON_GPU_FRAC = "0.7"   # caps GPU memory: an over-full GPU crashed the dev laptop
-.\.venv\Scripts\python -I pipeline\stream_detect.py C:\path\to\clip.mp4 "$env:TEMP\beacon-stream\clip" --rates 1.0,12.3
+.\.venv\Scripts\python -m pip install -e ".[test]"
+.\.venv\Scripts\beacon-detect C:\path\to\clip.mp4 --mode sq1 --mode mseq63
+.\.venv\Scripts\python -m pytest -q              # synthetic end-to-end tests, ~2 min
 ```
 
-`stream_detect.py` is the one-pass fast path. The older step-by-step scripts (`decode.py`,
-`register.py`, `flow_cache.py`, `gpu_detect.py`, `pixel_probe.py`) still work. Regression check
-on the 2026-11-18 daylight clip: `gpu_detect.py WORK --roi 480 160 640 400` must rank
-(562, 320) #1 in the R channel.
+`beacon-detect` prints the top candidates per mode: pixel, score, margin over the best decoy and
+first-on time. `--start`/`--duration` pick a window and `--out` writes JSON.
+`python -m beacon.detect` does the same.
 
 ## Layout
 
 ```
-pipeline/     detection steps; stream_detect.py is the fast path, core.py the shared maths
-models/       detectors behind one interface (baseline, GLS statistic, learned); see models/README.md
-experiments/  one-off studies: encoder sweep, link budget, PnP, descent, power, IR vs visible
-media/        INDEX.md lists rendered videos (the videos stay local, never in git)
+beacon/       the library: video, register, fold, detect (data flow), codes, synth (test clips),
+              optics + camera (shared models for the studies)
+studies/      link_budget, power_budget, encoder_sweep, pnp_study, descent_study
+              (run: python studies/<name>.py --help)
+tests/        pytest: the detector finds a faint LED in synthetic swaying clips; code properties
 ```
 
-**Status:** a faint 1 Hz LED was found at ~37 ft (daylight), plus 7 of 7 night clips, all on
-real footage. Everything about the OV9281 camera is still modelled.
-Results: [../docs/findings/FINDINGS.md](../docs/findings/FINDINGS.md).
+**Status:** a faint 1 Hz LED was found at ~37 ft in daylight, plus 7 of 7 night clips, all on
+real footage, with the previous pipeline (2026-11-18; see
+[FINDINGS](../docs/findings/FINDINGS.md)). The current pipeline (2026-12-01) passes the
+synthetic tests: a 6 DN LED, three times the noise, is found within 1 px. It hasn't been re-run
+on the real clips yet. Everything about the OV9281 camera is still modelled.
 
-**Data:** clips and multi-GB caches (`%TEMP%\beacon-*`) never go in git. Ask the team for the clips.
+**Data:** clips never go in git. Ask the team for them.

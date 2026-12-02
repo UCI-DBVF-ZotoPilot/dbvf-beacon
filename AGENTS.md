@@ -10,13 +10,13 @@ guide) before changing anything.
 
 Two concerns, kept apart. Run detector code from `detector/`; build firmware from its folder.
 
-- `detector/` (Python CV):
-  - `pipeline/`: detection steps. `stream_detect.py` is the fast path, `codes.py` holds the
-    blink waveforms, and `inject.py`/`sim_sites.py` add synthetic beacons. The older scripts
-    (`decode.py`, `register.py`, `gpu_detect.py`, ...) must keep working.
-  - `models/`: detectors with one interface; see `models/README.md`.
-  - `experiments/`: one-off studies.
-  - `media/INDEX.md`: rendered videos, which are gitignored.
+- `detector/` (Python CV, installable package; `pip install -e ".[test]"`):
+  - `beacon/`: `video`, `register`, `fold`, `detect` (the pipeline in data-flow order), `codes`
+    (the firmware's waveforms), `synth` (synthetic test clips), `optics` and `camera` (shared models).
+  - `studies/`: the five studies the docs cite.
+  - `tests/`: pytest on synthetic clips. Keep them passing.
+- Prefer standard pieces (OpenCV, NumPy, SciPy, PyAV, Mitsuba) over new machinery, and keep one
+  implementation of each idea.
 - `device/` (beacon):
   - `firmware/esp32_beacon/`: ESP-IDF v3 in `main/`; v1 and v2 in `legacy/`.
   - `hardware/`: PCB v0.3, BOM, template, and `beacon_layout_v0.2.json` (the canonical LED layout).
@@ -48,26 +48,21 @@ Two concerns, kept apart. Run detector code from `detector/`; build firmware fro
    - Refresh both at major milestones and **before context compaction** (if context
      usage cannot be measured, refresh when a long session has accumulated new results,
      or immediately when the user sends a "recollect" signal).
-4. **Videos.** Every rendered video (real or simulated) goes to `detector/media/real/<session>/` or
-   `detector/media/sim/<study>/`, with a line in `detector/media/INDEX.md`, and is shown to the user.
-5. **Machine safety (Windows laptop, RTX 5080 16 GB).** An over-full GPU silently spills
-   into system RAM and crashed the machine. `detector/pipeline/core.py` caps GPU memory per
-   process (`BEACON_GPU_FRAC`, default 0.7). For long jobs also set `BEACON_THROTTLE`
-   (e.g. 0.05-0.15) and `OMP_NUM_THREADS=4`, run one heavy job at a time, run it in the
-   background, and watch it with a watchdog (kill on RAM < 6 GB, GPU memory > 13 GB or GPU
-   >= 83 C). Never materialize a float32 copy of a whole video stack.
-6. **Caches** (decoded frames, stacks, flow) live outside the repo (`%TEMP%\beacon-*`);
-   regenerate them with the pipeline. Check free disk space first.
+4. **Videos and footage** never go in git (they can show people and places). Keep them local.
+5. **Machine safety (Windows laptop).** The detector runs on the CPU and streams frames. Run one
+   heavy job at a time, in the background, and never load a whole clip into memory (a past GPU
+   pipeline exhausted RAM and crashed the machine; see `docs/history/handover/`).
+6. **Scratch output** goes outside the repo (`%TEMP%`). Check free disk space first.
 7. **Untrusted inputs.** Run Python that reads downloaded files with `-I`.
 8. **Hardware and phone.** Do not buy, send or flash anything without the user's go-ahead.
    For the phone: show every `adb` command to the user, never screenshot the phone, never
    read personal files. Firmware lives in `device/firmware/esp32_beacon` (ESP-IDF v6.1); the
    user flashes it.
-9. **Code placement.** Detection code in `detector/pipeline/`, trained/tuned detectors in
-   `detector/models/`, studies in `detector/experiments/`, firmware and PCB in `device/`. No loose `.md` at the repo
-   root except `README.md` and this file; documents go in `docs/`.
+9. **Code placement.** Library code in `detector/beacon/`, studies in `detector/studies/`, tests in
+   `detector/tests/`, firmware and PCB in `device/`. No loose `.md` at the repo root except
+   `README.md` and this file; documents go in `docs/`.
 
 ## Environment
 
-Windows 11, Git Bash or PowerShell, Python 3.14 via `py`, venv in `.venv` (torch from the
-cu130 index), OpenCV, PyAV, scikit-learn. GPU: RTX 5080 Laptop 16 GB.
+Windows 11, Git Bash or PowerShell, Python 3.14 via `py`, venv in `detector/.venv`
+(`pip install -e ".[test]"`): NumPy, SciPy, OpenCV, PyAV, pytest. ESP-IDF v6.1 for the firmware.
